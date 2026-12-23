@@ -7,8 +7,12 @@
   body{font-family:system-ui,sans-serif;max-width:760px;margin:auto;padding:16px}
   label{display:block;margin-top:10px}
   select{width:100%;padding:8px;font-size:16px}
-  table{width:100%;border-collapse:collapse;margin-top:16px}
-  td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left;font-size:14px}
+  table{border-collapse:collapse;margin-top:16px;max-width:100%}
+  td,th{border-bottom:1px solid #ccc;padding:5px 12px;text-align:left;font-size:14px}
+  td+td,th+th{text-align:center;min-width:90px}
+  tr:nth-child(even){background:#e3f2fd}
+  tr:nth-child(odd){background:#e8f5e9}
+  tr:first-child{background:#fff}
   #ref{font-weight:bold;white-space:pre-line;margin-top:16px}
 </style>
 <h1>Статистика матчей</h1>
