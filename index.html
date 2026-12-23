@@ -22,6 +22,57 @@
 <script>
 const $ = id => document.getElementById(id);
 let all = [];
+const RU = {
+ "Alberola Rojas, Javier": "Альберола Рохас Хавьер",
+ "Bestard Servera, Luis": "Бестард Сервера Луис",
+ "Busquets Ferrer, Mateo": "Бускетс Феррер Матео",
+ "Cordero Vega, Adrian": "Кордеро Вега Адриан",
+ "De Burgos Bengoechea, Ricardo": "Де Бургос Бенгоэчеа Рикардо",
+ "Diaz de Mera Escuderos, Isidro": "Диас де Мера Эскудерос Исидро",
+ "Garcia Verdura, Victor": "Гарсия Вердура Виктор",
+ "Gil Manzano, Jesus": "Хиль Мансано Хесус",
+ "Gonzalez Esteban, Jon Ander": "Гонсалес Эстебан Йон Андер",
+ "Hernandez Maeso, Francisco Jose": "Эрнандес Маэсо Франсиско Хосе",
+ "Hernandez, Alejandro": "Эрнандес Эрнандес Алехандро",
+ "Martinez Munuera, Juan": "Мартинес Мунуэра Хуан",
+ "Muniz Munoz, Carlos": "Муньис Муньос Карлос",
+ "Munuera Montero, Jose Luis": "Мунуэра Монтеро Хосе Луис",
+ "Orellana Cid, Manuel Jesus": "Орельяна Сид Мануэль Хесус",
+ "Ortiz Arias, Miguel Angel": "Ортис Ариас Мигель Анхель",
+ "Quintero Gonzalez, Alejandro": "Кинтеро Гонсалес Алехандро",
+ "Sanchez Martinez, Jose Maria": "Санчес Мартинес Хосе Мария",
+ "Sesma Espinosa, Miguel": "Сесма Эспиноса Мигель",
+ "Soto Grado, Cesar": "Сото Градо Сесар",
+ "Abisso, Rosario": "Абиссо Розарио",
+ "Ayroldi, Giovanni": "Айрольди Джованни",
+ "Bonacina, Kevin": "Боначина Кевин",
+ "Calzavara, Andrea": "Кальцавара Андреа",
+ "Chiffi, Daniele": "Киффи Даниэле",
+ "Collu, Guiseppe": "Коллу Джузеппе",
+ "Colombo": "Коломбо",
+ "Di Bello, Marco": "Ди Белло Марко",
+ "Di Loreto, Maco": "Ди Лорето Марко",
+ "Di Marco, Davide": "Ди Марко Давиде",
+ "Doveri, Daniele": "Довери Даниэле",
+ "Drigo, Mattia": "Дриго Маттиа",
+ "Fabbri, Michael": "Фаббри Микаэль",
+ "Feliciani, Ermanno": "Феличани Эрманно",
+ "Ferrieri Caputi, Maria Sole": "Феррьери Капути Мария Соле",
+ "Guida, Marco": "Гуида Марко",
+ "La Penna, Federico": "Ла Пенна Федерико",
+ "Manedo Mazzoni, Edoardo": "Манедо Маццони Эдоардо",
+ "Marcenaro, Matteo": "Марченаро Маттео",
+ "Marchetti, Matteo": "Маркетти Маттео",
+ "Maresca, Fabio": "Мареска Фабио",
+ "Mariani, Maurizio": "Мариани Маурицио",
+ "Marinelli, Livio": "Маринелли Ливио",
+ "Massa, Davide": "Масса Давиде",
+ "Pairetto, Luca J.": "Пайретто Лука",
+ "Sacchi, Juan Luca": "Сакки Хуан Лука",
+ "Sozza, Simone": "Содза Симоне",
+ "Zufferli, Luca": "Дзуфферли Лука"
+};
+const refName = n => RU[n] ? `${RU[n]} (${n})` : n;
 
 function average(values) {
   const v = values.filter(x => x !== null && x !== undefined).map(Number);
@@ -30,9 +81,9 @@ function average(values) {
 const leagueMatches = () => all.filter(m => m.league == $("league").value)
   .sort((a, b) => b.date.localeCompare(a.date));
 
-function fill(id, values) {
+function fill(id, values, label = v => v) {
   const old = $(id).value;
-  $(id).replaceChildren(new Option("— выберите —", ""), ...values.map(v => new Option(v, v)));
+  $(id).replaceChildren(new Option("— выберите —", ""), ...values.map(v => new Option(label(v), v)));
   if (values.includes(old)) $(id).value = old;
 }
 function lists() {
@@ -40,7 +91,8 @@ function lists() {
   const teams = [...new Set(m.flatMap(x => [x.home.team, x.away.team]))].sort();
   fill("t1", teams);
   fill("t2", teams);
-  fill("referee", [...new Set(m.map(x => x.referee).filter(Boolean))].sort());
+  fill("referee", [...new Set(m.map(x => x.referee).filter(Boolean))]
+    .sort((a, b) => refName(a).localeCompare(refName(b), "ru")), refName);
   show();
 }
 function addRow(cells, tag = "td") {
@@ -68,7 +120,7 @@ function show() {
   const games = m.filter(x => x.referee === referee);
   const total = stat => average(games.filter(x => x.home[stat] != null && x.away[stat] != null)
     .map(x => Number(x.home[stat]) + Number(x.away[stat])));
-  $("ref").textContent = `Судья: ${referee}. Матчей в базе: ${games.length}\n` +
+  $("ref").textContent = `Судья: ${refName(referee)}. Матчей в базе: ${games.length}\n` +
     `Фолы за матч (обе команды): ${total("fouls")}\nЖёлтые карточки за матч (обе команды): ${total("yellow")}`;
 }
 
