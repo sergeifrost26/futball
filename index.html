@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статистика матчей</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:760px;margin:auto;padding:16px}
+  label{display:block;margin-top:10px}
+  select{width:100%;padding:8px;font-size:16px}
+  table{width:100%;border-collapse:collapse;margin-top:16px}
+  td,th{border-bottom:1px solid #ccc;padding:6px;text-align:left;font-size:14px}
+  #ref{font-weight:bold;white-space:pre-line;margin-top:16px}
+</style>
+<h1>Статистика матчей</h1>
+<p id="info">Загрузка…</p>
+<label>Лига<select id="league"><option value="119924">Ла Лига (Испания)</option><option value="115669">Серия А (Италия)</option></select></label>
+<label>Команда 1<select id="t1"></select></label>
+<label>Команда 2<select id="t2"></select></label>
+<label>Судья<select id="referee"></select></label>
+<table id="table"></table>
+<div id="ref"></div>
+<script>
+const $ = id => document.getElementById(id);
+let all = [];
+
+function average(values) {
+  const v = values.filter(x => x !== null && x !== undefined).map(Number);
+  return v.length ? `${(v.reduce((a, b) => a + b, 0) / v.length).toFixed(1)} (${v.length} м.)` : "нет данных";
+}
+const leagueMatches = () => all.filter(m => m.league == $("league").value)
+  .sort((a, b) => b.date.localeCompare(a.date));
+
+function fill(id, values) {
+  const old = $(id).value;
+  $(id).replaceChildren(new Option("— выберите —", ""), ...values.map(v => new Option(v, v)));
+  if (values.includes(old)) $(id).value = old;
+}
+function lists() {
+  const m = leagueMatches();
+  const teams = [...new Set(m.flatMap(x => [x.home.team, x.away.team]))].sort();
+  fill("t1", teams);
+  fill("t2", teams);
+  fill("referee", [...new Set(m.map(x => x.referee).filter(Boolean))].sort());
+  show();
+}
+function addRow(cells, tag = "td") {
+  const tr = $("table").insertRow();
+  for (const text of cells) {
+    const cell = document.createElement(tag);
+    cell.textContent = text;
+    tr.append(cell);
+  }
+}
+function show() {
+  const m = leagueMatches(), teams = [$("t1").value, $("t2").value];
+  $("table").replaceChildren();
+  if (teams.some(Boolean)) {
+    addRow(["В среднем за матч", teams[0] || "Команда 1", teams[1] || "Команда 2"], "th");
+    const games = team => m.flatMap(x => ["home", "away"].filter(s => x[s].team === team).map(s => ({side: s, ...x[s]})));
+    const filters = [["за сезон", g => g], ["дома", g => g.filter(x => x.side === "home")],
+      ["в гостях", g => g.filter(x => x.side === "away")], ["последние 5", g => g.slice(0, 5)]];
+    for (const [stat, title] of [["corners", "Угловые"], ["fouls", "Фолы"], ["yellow", "Жёлтые"]])
+      for (const [label, choose] of filters)
+        addRow([`${title}: ${label}`, ...teams.map(t => average(choose(games(t)).map(x => x[stat])))]);
+  }
+  const referee = $("referee").value;
+  if (!referee) { $("ref").textContent = ""; return; }
+  const games = m.filter(x => x.referee === referee);
+  const total = stat => average(games.filter(x => x.home[stat] != null && x.away[stat] != null)
+    .map(x => Number(x.home[stat]) + Number(x.away[stat])));
+  $("ref").textContent = `Судья: ${referee}. Матчей в базе: ${games.length}\n` +
+    `Фолы за матч (обе команды): ${total("fouls")}\nЖёлтые карточки за матч (обе команды): ${total("yellow")}`;
+}
+
+$("league").onchange = lists;
+for (const id of ["t1", "t2", "referee"]) $(id).onchange = show;
+fetch("football_data.json", {cache: "no-store"})
+  .then(r => { if (!r.ok) throw new Error(); return r.json(); })
+  .then(d => {
+    all = Object.values(d.matches);
+    const last = all.map(m => m.date).sort().pop();
+    $("info").textContent = `Матчей в базе: ${all.length}. Самый свежий: ${last ? last.slice(0, 10) : "нет"}.`;
+    lists();
+  })
+  .catch(() => $("info").textContent = "Данных пока нет. Запустите обновление на вкладке Actions.");
+</script>
+</html>
